@@ -3,21 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Matematika To'liq Quiz</title>
+    <title>Matematika va Ehtimollik Quizi</title>
     <style>
-        :root { --primary: #00f2fe; --secondary: #4facfe; --correct: #00ff88; --wrong: #ff4b2b; --bg: #0d1117; --card-bg: rgba(22, 27, 34, 0.95); }
+        :root { 
+            --primary: #00f2fe; 
+            --secondary: #4facfe; 
+            --correct: #00ff88; 
+            --wrong: #ff4b2b; 
+            --info: #2f81f7; /* To'g'ri javobni ko'rsatish uchun ko'k rang */
+            --bg: #0d1117; 
+            --card-bg: rgba(22, 27, 34, 0.95); 
+        }
         * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
         body { margin: 0; background: var(--bg); color: white; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
         .quiz-container { width: 100%; max-width: 850px; background: var(--card-bg); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 30px; box-shadow: 0 15px 35px rgba(0,0,0,0.5); position: relative; }
         .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; }
         .progress-bar { height: 6px; background: #30363d; border-radius: 3px; margin-bottom: 25px; overflow: hidden; }
         .progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; transition: 0.4s; }
-        .question-box h2 { font-size: 1.4rem; margin-bottom: 25px; min-height: 70px; }
+        .question-box h2 { font-size: 1.3rem; margin-bottom: 25px; min-height: 60px; line-height: 1.5; }
         .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-        .option { background: #21262d; border: 1px solid #30363d; padding: 18px; border-radius: 12px; cursor: pointer; transition: 0.2s; font-size: 1rem; }
+        .option { background: #21262d; border: 1px solid #30363d; padding: 18px; border-radius: 12px; cursor: pointer; transition: 0.2s; font-size: 0.95rem; }
         .option:hover { background: #30363d; border-color: var(--primary); }
-        .option.correct { background: var(--correct) !important; color: black; font-weight: bold; }
-        .option.wrong { background: var(--wrong) !important; color: white; }
+        .option.selected-correct { background: var(--correct) !important; color: black; font-weight: bold; border-color: var(--correct); }
+        .option.selected-wrong { background: var(--wrong) !important; color: white; border-color: var(--wrong); }
+        .option.reveal-correct { background: var(--info) !important; color: white; font-weight: bold; border-color: white; }
         #result-screen { display: none; text-align: center; }
         .score-display { font-size: 4rem; font-weight: 800; color: var(--primary); margin: 20px 0; }
         .btn { background: linear-gradient(90deg, var(--primary), var(--secondary)); border: none; padding: 12px 30px; border-radius: 10px; font-weight: bold; cursor: pointer; color: black; font-size: 1rem; margin: 10px; }
@@ -30,12 +39,12 @@
 <div class="quiz-container">
     <div id="quiz-screen">
         <div class="header">
-            <span id="q-count">Savol: 1/75</span>
-            <span style="color: var(--secondary); font-weight: bold;">TEST REJIMI</span>
+            <span id="q-count">Savol: 1/90</span>
+            <span id="timer" style="color: var(--secondary); font-weight: bold;">MATEMATIKA TESTI</span>
         </div>
         <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
         <div class="question-box">
-            <h2 id="question-text">Yuklanmoqda...</h2>
+            <h2 id="question-text">Savol yuklanmoqda...</h2>
             <div class="options-grid" id="options-list"></div>
         </div>
         <div style="text-align: right;">
@@ -53,17 +62,17 @@
 
 <script>
     const data = [
-        { q: "F'(x) = f(x) bo'lsa, F(x) nima deyiladi?", a: ["Hosila", "Boshlang'ich funksiya", "Differensial", "Argument"], c: 1 },
+        { q: "F'(x) = f(x) bo'lsa, F(x) nima deyiladi?", a: ["Boshlang'ich funksiya", "Hosila", "Differensial", "Argument"], c: 0 },
         { q: "Aniqmas integral belgisi qaysi?", a: ["∫", "Δ", "∂", "∑"], c: 0 },
-        { q: "Aniqmas integral natijasiga nima qo'shiladi?", a: ["Nol", "Ixtiyoriy o'zgarmas C", "X koeffitsienti", "Yangi argument"], c: 1 },
-        { q: "Boshlang'ich funksiya bir nechta bo'lishi mumkinmi?", a: ["Yo'q, faqat bitta", "Ha, cheksiz ko'p", "Faqat ikkita", "Faqat musbat bo'lsa"], c: 1 },
+        { q: "Aniqmas integral natijasiga nima qo'shiladi?", a: ["Ixtiyoriy o'zgarmas C", "Nol", "X koeffitsienti", "Yangi argument"], c: 0 },
+        { q: "Boshlang'ich funksiya bir nechta bo'lishi mumkinmi?", a: ["Ha, cheksiz ko'p", "Yo'q, faqat bitta", "Faqat ikkita", "Faqat musbat bo'lsa"], c: 0 },
         { q: "O'zgaruvchini almashtirish qachon qulay?", a: ["Murakkab funksiyani soddalashtirishda", "Faqat chiziqli bo'lganda", "Har doim", "Faqat darajali bo'lsa"], c: 0 },
         { q: "U = g(x) nimani soddalashtirish uchun kiritiladi?", a: ["Integral ostidagi ifodani", "Chegaralarni", "Konstanta qiymatini", "Hisoblash tezligini"], c: 0 },
         { q: "Bo'laklab integrallash formulasi qaysi?", a: ["∫udv = uv - ∫vdu", "∫udv = uv + ∫vdu", "∫vdu = uv - ∫udv", "∫udv = u/v"], c: 0 },
-        { q: "Bo'laklab integrallash qaysi qoidaga asoslanadi?", a: ["Yig'indi hosilasi", "Ko'paytmaning hosilasi", "Bo'linma hosilasi", "Zanjir qoidasi"], c: 1 },
-        { q: "Bo'laklab integrallashda dv qanday tanlanadi?", a: ["Eng murakkab qism", "Oson integrallanadigan qism", "Faqat x o'zi", "Doimiy son"], c: 1 },
+        { q: "Bo'laklab integrallash qaysi qoidaga asoslanadi?", a: ["Ko'paytmaning hosilasi", "Yig'indi hosilasi", "Bo'linma hosilasi", "Zanjir qoidasi"], c: 0 },
+        { q: "Bo'laklab integrallashda dv qanday tanlanadi?", a: ["Oson integrallanadigan qism", "Eng murakkab qism", "Faqat x o'zi", "Doimiy son"], c: 0 },
         { q: "Bo'laklab integrallashda U nima uchun tanlanadi?", a: ["Oson differensiallanishi uchun", "Oson integrallanishi uchun", "Nolga teng bo'lishi uchun", "Hech qanday ahamiyati yo'q"], c: 0 },
-        { q: "Trigonometrik integral qaysi fanlarda qo'llanadi?", a: ["Fizika va texnika", "Faqat biologiya", "Faqat adabiyot", "Iqtisodiyot (faqat)"], c: 0 },
+        { q: "Trigonometrik integral qaysi fanlarda qo'llanadi?", a: ["Fizika va texnika", "Faqat biologiya", "Faqat adabiyot", "Iqtisodiyot"], c: 0 },
         { q: "Aniq integral nimani ifodalaydi?", a: ["Egri chiziqli trapetsiya yuzini", "Funksiya o'zgarishini", "Vektor uzunligini", "Matritsa determinanti"], c: 0 },
         { q: "Aniq integral chegaralari qanday bo'ladi?", a: ["Yuqori va quyi chegara", "Faqat bitta chegara", "Chegarasiz", "Faqat musbat"], c: 0 },
         { q: "Nyuton-Leybnis formulasi qaysi?", a: ["F(b) - F(a)", "F(a) - F(b)", "f'(b) - f'(a)", "∫f(x)"], c: 0 },
@@ -78,7 +87,7 @@
         { q: "y' = cos x bo'lsa, y yechimi?", a: ["sin x + C", "-sin x + C", "tan x + C", "cos x + C"], c: 0 },
         { q: "y' = 1/x bo'lsa, y yechimi?", a: ["ln|x| + C", "e^x + C", "-1/x^2", "x^2"], c: 0 },
         { q: "y' = 4x ni hisoblang?", a: ["2x^2 + C", "4 + C", "x^4 + C", "4x^2"], c: 0 },
-        { q: "y'' = 3x ni hisoblang?", a: ["1.5x^2 + C", "3 + C", "x^3", "3x"], c: 0 },
+        { q: "y'' = 3x ni hisoblang?", a: ["(x^3)/2 + C1x + C2", "3 + C", "x^3", "3x"], c: 0 },
         { q: "Funksiyaning ekstremum nuqtasi nima?", a: ["Maksimum va minimum nuqtalar", "Faqat nol nuqtasi", "Faqat musbat nuqta", "Uzilish nuqtasi"], c: 0 },
         { q: "Funksiyaning maksimum nuqtasi (f'' orqali)?", a: ["f''(x) < 0", "f''(x) > 0", "f''(x) = 0", "f''(x) mavjud emas"], c: 0 },
         { q: "Funksiyaning minimum nuqtasi (f'' orqali)?", a: ["f''(x) > 0", "f''(x) < 0", "f''(x) = 0", "f''(x) = 1"], c: 0 },
@@ -99,7 +108,7 @@
         { q: "∫1/(1+x^2) dx nimaga teng?", a: ["arctg x + C", "arcsin x + C", "tg x", "ln x"], c: 0 },
         { q: "∫a^x dx nimaga teng (a>0)?", a: ["(a^x)/ln a + C", "a^x * ln a", "x a^(x-1)", "a^x"], c: 0 },
         { q: "∫₀¹ (2x+1) dx nimaga teng?", a: ["2", "1", "3", "0"], c: 0 },
-        { q: "Aniq integralning additiv xossasi nima?", a: ["Integrallash oralig'ini bo'laklash", "Faqat musbatlik", "O'zgarmasni chiqarish", "Nolga tenglik"], c: 0 },
+        { q: "Aniq integralning additiv xossasi nima?", a: ["∫[a,b] = ∫[a,c] + ∫[c,b]", "Faqat musbatlik", "O'zgarmasni chiqarish", "Nolga tenglik"], c: 0 },
         { q: "Egri chiziqli trapetsiya yuzini hisoblash formulasi?", a: ["S = ∫[a,b] f(x)dx", "S = f(b) - f(a)", "S = a * b", "S = ∫ f'(x)"], c: 0 },
         { q: "y = x^2, x=0 va x=2 oraliqdagi yuza?", a: ["8/3", "4", "2", "16/3"], c: 0 },
         { q: "y = sin x funksiyasi [0; π] kesmadagi yuzasi?", a: ["2", "1", "0", "π"], c: 0 },
@@ -111,7 +120,7 @@
         { q: "Ikkinchi tartibli tenglamada nechta ixtiyoriy doimiy bo'ladi?", a: ["2 ta", "1 ta", "Cheksiz", "0 ta"], c: 0 },
         { q: "Chiziqli differensial tenglamalar sistemasi yechish usuli?", a: ["O'rniga qo'yish yoki Gauss", "Faqat grafik", "Faqat limit", "Eyler usuli"], c: 0 },
         { q: "dx/dt = 2x, dy/dt = 3y sistemasining yechimi?", a: ["x=C1e^(2t), y=C2e^(3t)", "x=2t, y=3t", "x=e^t, y=e^t", "x+y=5t"], c: 0 },
-        { q: "Elementar hodisalar fazosi nima?", a: ["Barcha mumkin bo'lgan natijalar to'plami", "Faqat ijobiy natijalar", "Tasodifiy bitta nuqta", "Nol natija"], c: 0 },
+        { q: "Elementar hodisalar fazosi nima?", a: ["Barcha natijalar to'plami", "Faqat ijobiy natijalar", "Bitta nuqta", "Nol natija"], c: 0 },
         { q: "Tanga otilganda elementar hodisalar fazosi?", a: ["{Gerb, Raqam}", "{1, 2, 3, 4, 5, 6}", "{Oq, Qora}", "{0, 1}"], c: 0 },
         { q: "Klassik ehtimollik formulasi?", a: ["P(A) = m/n", "P(A) = n/m", "P(A) = m - n", "P(A) = m + n"], c: 0 },
         { q: "Mos kelmaydigan hodisalar qo'shish teoremasi?", a: ["P(A+B) = P(A) + P(B)", "P(A+B) = P(A) * P(B)", "P(A) - P(B)", "1"], c: 0 },
@@ -123,11 +132,26 @@
         { q: "Bernulli formulasi qachon ishlatiladi?", a: ["n ta bog'liq bo'lmagan sinovlarda", "Faqat bitta sinovda", "Geometrik shakllarda", "Uzluksiz taqsimotda"], c: 0 },
         { q: "Bernulli sxemasida matematik kutish?", a: ["M(X) = n * p", "n * p * q", "p / n", "n + p"], c: 0 },
         { q: "Laplasning lokal teoremasi qachon qo'llaniladi?", a: ["n katta bo'lganda", "n kichik bo'lganda", "Faqat n=1 da", "Har doim"], c: 0 },
-        { q: "Bernulli formulasida q nimaga teng?", a: ["1 - p", "1 + p", "p / 2", "0"], c: 0 },
+        { q: "Bernulli sxemasida eng kutilgan son m0?", a: ["np-q ≤ m0 ≤ np+p", "m0 = np", "m0 = n/p", "m0 = p-q"], c: 0 },
+        { q: "Laplasning integral teoremasi?", a: ["P(a≤k≤b) ≈ Φ(x2) - Φ(x1)", "P = m/n", "P = e^x", "P = npq"], c: 1 },
         { q: "x=0 nuqtada y=e^x funksiya hosilasi?", a: ["1", "0", "e", "ln 1"], c: 0 },
         { q: "y'=1/x bo'lsa, x=e da y' nimaga teng?", a: ["1/e", "1", "e", "0"], c: 0 },
-        { q: "Aniq integralda chegaralar o'rni almashsa?", a: ["Ishora qarama-qarshisiga o'zgaradi", "Qiymat o'zgarmaydi", "Nolga aylanadi", "Natija musbat bo'ladi"], c: 0 },
-        { q: "∫ dx/x nimaga teng?", a: ["ln|x| + C", "x + C", "1 + C", "-1/x^2"], c: 0 }
+        { q: "Aniq integralda chegaralar o'rni almashsa?", a: ["Ishora o'zgaradi", "Qiymat o'zgarmaydi", "Nol bo'ladi", "Musbat bo'ladi"], c: 0 },
+        { q: "∫ dx/x nimaga teng?", a: ["ln|x| + C", "x + C", "1 + C", "-1/x^2"], c: 0 },
+        { q: "Ikki o'zgaruvchili funksiya differensiali?", a: ["dz = z'_x dx + z'_y dy", "dz = dx + dy", "dz = z' dx", "dz = f(x,y)"], c: 0 },
+        { q: "z = x^2 + y^2 ning (0,0) nuqtasi?", a: ["Minimum", "Maksimum", "Eyer", "Silliq"], c: 0 },
+        { q: "Bernulli formulasida q?", a: ["1 - p", "1 + p", "p / 2", "0"], c: 0 },
+        { q: "Chiziqli sistemada nechta tenglama bo'lishi mumkin?", a: ["Istalgancha (n ta)", "Faqat 2 ta", "Faqat 3 ta", "Faqat 1 ta"], c: 0 },
+        { q: "Mos kelmaydigan hodisalar ehtimoli?", a: ["P(AB) = 0", "P(AB) = 1", "P(AB) = P(A)", "P(AB) = 0.5"], c: 0 },
+        { q: "∫₀¹ x dx nimaga teng?", a: ["0.5", "1", "0", "2"], c: 0 },
+        { q: "z = x^3 + y^3 ning y bo'yicha qisman hosilasi?", a: ["3y^2", "3x^2", "x^2+y^2", "3xy"], c: 0 },
+        { q: "Funksiya hosilasi nolga teng nuqta?", a: ["Stasionar", "Ekstremum", "Uzilish", "Boshlang'ich"], c: 0 },
+        { q: "Nyuton-Leybnis formulasi?", a: ["∫f(x)dx = F(b)-F(a)", "F(a)-F(b)", "f(b)-f(a)", "F(x)+C"], c: 0 },
+        { q: "y'' + y = 0 ning xarakteristik tenglamasi?", a: ["k^2 + 1 = 0", "k + 1 = 0", "k^2 = 0", "k - 1 = 0"], c: 0 },
+        { q: "∫ sin x dx?", a: ["-cos x + C", "cos x + C", "tan x + C", "sin x"], c: 0 },
+        { q: "Ehtimollik doimo qaysi oraliqda?", a: ["[0, 1]", "[-1, 1]", "[0, ∞]", "[-∞, ∞]"], c: 0 },
+        { q: "Tanga 2 marta otilganda hodisalar soni?", a: ["4", "2", "8", "6"], c: 0 },
+        { q: "y = 5x + 3 ning hosilasi?", a: ["5", "3", "5x", "0"], c: 0 }
     ];
 
     function shuffle(array) {
@@ -156,7 +180,6 @@
         const list = document.getElementById("options-list");
         list.innerHTML = "";
         
-        // Variantlarni ham aralashtiramiz (A, B, C, D o'rni har doim o'zgaradi)
         let options = q.a.map((text, index) => ({ text, isCorrect: index === q.c }));
         shuffle(options);
 
@@ -164,27 +187,34 @@
             const div = document.createElement("div");
             div.className = "option";
             div.innerText = opt.text;
-            div.onclick = () => handleAnswer(opt.isCorrect, div);
+            div.onclick = () => handleAnswer(opt.isCorrect, div, options);
             list.appendChild(div);
         });
     }
 
-    function handleAnswer(isCorrect, element) {
+    function handleAnswer(isCorrect, element, options) {
         const allOptions = document.querySelectorAll(".option");
         allOptions.forEach(opt => opt.style.pointerEvents = "none");
 
         if (isCorrect) {
-            element.classList.add("correct");
+            element.classList.add("selected-correct");
             score++;
         } else {
-            element.classList.add("wrong");
-            // To'g'ri javobni ko'rsatish mantiqi bu yerda soddalashtirilgan
+            element.classList.add("selected-wrong");
+            // To'g'ri javobni topib, ko'k rangda (reveal-correct) ko'rsatish
+            allOptions.forEach(div => {
+                const optData = options.find(o => o.text === div.innerText);
+                if (optData && optData.isCorrect) {
+                    div.classList.add("reveal-correct");
+                }
+            });
         }
 
+        // 1.5 soniya kutib keyingi savolga o'tish
         setTimeout(() => {
             currentIdx++;
             renderQuestion();
-        }, 1000);
+        }, 1500);
     }
 
     function showResults() {
